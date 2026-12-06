@@ -1,9 +1,12 @@
 import type { HistoryEntry, TrustedDevice } from './types';
-import { defaultDeviceName, uid } from './device';
+import { uid } from './identity';
 
 const PREFIX = 'phoneconnect:';
 const HISTORY_LIMIT = 40;
 const TRUST_LIMIT = 25;
+
+export { getDeviceId, getNickname, setNickname, getTheme, setTheme, getPreferredPermissions, setPreferredPermissions } from './identity';
+export type { ThemeMode } from './identity';
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -20,58 +23,6 @@ function write(key: string, value: unknown): void {
     localStorage.setItem(PREFIX + key, JSON.stringify(value));
   } catch {
     /* storage can be unavailable in private mode — the app still works */
-  }
-}
-
-export function getDeviceId(): string {
-  try {
-    const existing = localStorage.getItem(PREFIX + 'device-id');
-    if (existing) return existing;
-    const created = uid();
-    localStorage.setItem(PREFIX + 'device-id', created);
-    return created;
-  } catch {
-    return uid();
-  }
-}
-
-export function getNickname(): string {
-  try {
-    const saved = localStorage.getItem(PREFIX + 'nickname');
-    if (saved && saved.trim()) return saved.trim().slice(0, 48);
-  } catch {
-    /* ignore */
-  }
-  return defaultDeviceName();
-}
-
-export function setNickname(name: string): void {
-  try {
-    const clean = name.replace(/[\u0000-\u001f]/g, '').trim().slice(0, 48);
-    if (clean) localStorage.setItem(PREFIX + 'nickname', clean);
-    else localStorage.removeItem(PREFIX + 'nickname');
-  } catch {
-    /* ignore */
-  }
-}
-
-export type ThemeMode = 'dark' | 'light';
-
-export function getTheme(): ThemeMode {
-  try {
-    const saved = localStorage.getItem(PREFIX + 'theme');
-    if (saved === 'light' || saved === 'dark') return saved;
-  } catch {
-    /* ignore */
-  }
-  return 'dark';
-}
-
-export function setTheme(theme: ThemeMode): void {
-  try {
-    localStorage.setItem(PREFIX + 'theme', theme);
-  } catch {
-    /* ignore */
   }
 }
 
@@ -137,10 +88,6 @@ export function revokeTrusted(deviceId: string): TrustedDevice[] {
   return next;
 }
 
-export function getPreferredPermissions(): string[] {
-  return read<string[]>('permissions', ['screen', 'camera', 'microphone', 'files', 'deviceInfo', 'remoteControl']);
-}
-
-export function setPreferredPermissions(permissions: string[]): void {
-  write('permissions', permissions);
+export function newId(): string {
+  return uid();
 }

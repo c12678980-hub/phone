@@ -1,5 +1,5 @@
 import type { DeviceInfo, NetworkInfo } from './types';
-import { getDeviceId, getNickname } from './storage';
+import { getDeviceId, getNickname } from './identity';
 
 interface BatteryLike {
   level: number;
@@ -85,7 +85,7 @@ export function collectDeviceInfo(): DeviceInfo {
   const network = readNetwork();
   return {
     id: getDeviceId(),
-    name: getNickname(),
+    name: getNickname() || defaultDeviceName(),
     browser: parseBrowser(ua),
     os: parseOS(ua),
     type: detectFormFactor(ua),
