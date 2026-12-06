@@ -151,7 +151,35 @@ function isParticipant(session, socketId) {
   return session.host.socketId === socketId || session.guest?.socketId === socketId;
 }
 
+const graceTimers = new Map();
+
+function clearGrace(sessionId) {
+  for (const [key, timer] of graceTimers) {
+    if (key.startsWith(`${sessionId}:`)) {
+      clearTimeout(timer);
+      graceTimers.delete(key);
+    }
+  }
+}
+
+/** Keep a paired session alive briefly so a phone that drops Wi-Fi can resume. */
+function scheduleGraceTeardown(session, role, reason) {
+  const key = `${session.id}:${role}`;
+  if (graceTimers.has(key)) return;
+  const timer = setTimeout(() => {
+    graceTimers.delete(key);
+    const current = store.getById(session.id);
+    if (!current || current.status !== 'paired') return;
+    const participant = role === 'host' ? current.host : current.guest;
+    if (participant && participant.socketId) return;
+    teardown(current, reason);
+  }, GRACE_MS);
+  if (typeof timer.unref === 'function') timer.unref();
+  graceTimers.set(key, timer);
+}
+
 function teardown(session, reason, exceptSocketId) {
+  clearGrace(session.id);
   const room = `s:${session.id}`;
   const socketsInRoom = io.sockets.adapter.rooms.get(room);
   if (socketsInRoom) {
@@ -358,6 +386,30 @@ io.on('connection', (socket) => {
     io.to(target).emit('relay', { sessionId: session.id, message: body.message });
   });
 
+  socket.on('session:permissions', (payload, ack) => {
+    const reply = ackOf(ack);
+    const body = payload && typeof payload === 'object' ? payload : {};
+    const session = store.getById(cleanText(body.sessionId, 64));
+    if (!session || !isParticipant(session, socket.id)) {
+      reply({ ok: false, error: 'not_found' });
+      return;
+    }
+    if (session.status !== 'paired') {
+      reply({ ok: false, error: 'not_paired' });
+      return;
+    }
+    const requested = Array.isArray(body.permissions) ? body.permissions : [];
+    session.permissions = PERMISSION_KEYS.filter((key) => requested.includes(key));
+    const target = peerOf(session, socket.id);
+    if (target) {
+      io.to(target).emit('permissions:update', {
+        sessionId: session.id,
+        permissions: session.permissions,
+      });
+    }
+    reply({ ok: true, permissions: session.permissions });
+  });
+
   socket.on('session:end', (payload) => {
     const body = payload && typeof payload === 'object' ? payload : {};
     const session = store.getById(cleanText(body.sessionId, 64));
@@ -381,6 +433,7 @@ io.on('connection', (socket) => {
       return;
     }
     participant.socketId = socket.id;
+    clearGrace(session.id);
     socket.join(`s:${session.id}`);
     const other = role === 'host' ? session.guest?.socketId : session.host.socketId;
     if (other) io.to(other).emit('peer:reconnected', { role });
@@ -399,16 +452,25 @@ io.on('connection', (socket) => {
   socket.on('disconnect', () => {
     for (const session of store.all()) {
       if (session.host.socketId === socket.id) {
-        if (session.guest?.socketId) {
-          io.to(session.guest.socketId).emit('peer:left', { sessionId: session.id, reason: 'host_offline' });
+        session.host.socketId = '';
+        if (session.status === 'paired') {
+          if (session.guest?.socketId) {
+            io.to(session.guest.socketId).emit('peer:reconnecting', { role: 'host' });
+          }
+          scheduleGraceTeardown(session, 'host', 'host_offline');
+        } else {
+          if (session.guest?.socketId) {
+            io.to(session.guest.socketId).emit('peer:left', { sessionId: session.id, reason: 'host_offline' });
+          }
+          store.close(session);
         }
-        store.close(session);
         continue;
       }
       if (session.guest?.socketId === socket.id) {
+        session.guest.socketId = '';
         if (session.status === 'paired') {
-          io.to(session.host.socketId).emit('peer:left', { sessionId: session.id, reason: 'controller_offline' });
-          store.close(session);
+          io.to(session.host.socketId).emit('peer:reconnecting', { role: 'controller' });
+          scheduleGraceTeardown(session, 'controller', 'controller_offline');
         } else {
           io.to(session.host.socketId).emit('pair:cancelled', { sessionId: session.id, reason: 'controller_left' });
           store.clearGuest(session);
