@@ -166,7 +166,7 @@ export default function App() {
       <Header theme={theme} onToggleTheme={toggle} onInstall={install} canInstall={Boolean(installEvent)} />
 
       <main className="mx-auto w-full max-w-7xl px-3 pb-16 pt-4 sm:px-5 sm:pt-6">
-        {error && phase !== 'connected' && (
+        {error && phase !== 'connected' && screen !== 'join' && (
           <div className="mb-3 rounded-xl border border-rose/35 bg-rose/10 px-3.5 py-2.5 text-[0.72rem] text-rose">{error}</div>
         )}
 
