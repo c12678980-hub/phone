@@ -488,6 +488,26 @@ export function ConnectProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  /** A deep link or QR scan can arrive before the signaling socket finishes connecting. */
+  function waitForSignaling(timeoutMs = 8000): Promise<boolean> {
+    const socket = socketRef.current;
+    if (socket?.connected) return Promise.resolve(true);
+    if (!socket) return Promise.resolve(false);
+    return new Promise((resolve) => {
+      let timer: number;
+      const onConnect = () => {
+        window.clearTimeout(timer);
+        socket.off('connect', onConnect);
+        resolve(true);
+      };
+      timer = window.setTimeout(() => {
+        socket.off('connect', onConnect);
+        resolve(false);
+      }, timeoutMs);
+      socket.on('connect', onConnect);
+    });
+  }
+
   async function deviceSnapshot(): Promise<DeviceInfo> {
     const info = collectDeviceInfo();
     const battery = await readBattery();
@@ -497,7 +517,7 @@ export function ConnectProvider({ children }: { children: ReactNode }) {
   async function startHosting() {
     const socket = socketRef.current;
     if (!socket) return;
-    if (!socket.connected) {
+    if (!socket.connected && !(await waitForSignaling()) ) {
       showNotice('Signaling server is still connecting — try again in a moment.', 'warn');
       return;
     }
@@ -564,7 +584,7 @@ export function ConnectProvider({ children }: { children: ReactNode }) {
   async function join(payload: { token?: string; code?: string }) {
     const socket = socketRef.current;
     if (!socket) return;
-    if (!socket.connected) {
+    if (!socket.connected && !(await waitForSignaling())) {
       showNotice('Signaling server is still connecting — try again in a moment.', 'warn');
       return;
     }
