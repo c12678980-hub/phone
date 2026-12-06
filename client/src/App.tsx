@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, Download, RotateCcw, ShieldCheck, Sparkles, Timer } from 'lucide-react';
+import { ArrowLeft, RotateCcw, ShieldCheck, Sparkles, Timer } from 'lucide-react';
 import { useTheme } from './hooks/useTheme';
 import { useConnect } from './state/ConnectContext';
 import { Background } from './components/Background';
@@ -95,7 +95,7 @@ function EndedView() {
 
 export default function App() {
   const { theme, toggle } = useTheme();
-  const { phase, error, notice, startHosting, reset } = useConnect();
+  const { phase, error, startHosting, reset } = useConnect();
   const [screen, setScreen] = useState<Screen>('home');
   const [installEvent, setInstallEvent] = useState<InstallPrompt | null>(null);
 

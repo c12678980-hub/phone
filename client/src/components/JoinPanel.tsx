@@ -331,7 +331,7 @@ export function JoinPanel({ onBack }: { onBack: () => void }) {
                 ['Name', deviceInfo.name],
                 ['Browser', deviceInfo.browser],
                 ['System', deviceInfo.os],
-                ['Screen', `${deviceInfo.screenWidth}×${deviceInfo.screenHeight}`],
+                ['Screen', deviceInfo.screen],
               ].map(([label, value]) => (
                 <div key={label} className="rounded-lg border border-line bg-white/[0.03] px-2.5 py-2">
                   <div className="text-[0.58rem] uppercase tracking-[0.12em] text-muted">{label}</div>

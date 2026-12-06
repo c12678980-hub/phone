@@ -197,11 +197,11 @@ export function HostPanel() {
             ) : (
               <ul className="mt-3 space-y-2">
                 {trusted.slice(0, 4).map((device) => (
-                  <li key={device.id} className="flex items-center justify-between gap-3 rounded-xl border border-line bg-white/[0.03] px-3 py-2">
+                  <li key={device.deviceId} className="flex items-center justify-between gap-3 rounded-xl border border-line bg-white/[0.03] px-3 py-2">
                     <div className="min-w-0">
                       <div className="truncate text-xs font-semibold text-strong">{device.name}</div>
                       <div className="truncate text-[0.62rem] text-muted">
-                        {device.browser} · {device.os}
+                        {device.type} · {device.permissions.length} permissions
                       </div>
                     </div>
                     <span className="shrink-0 text-[0.6rem] text-muted">{new Date(device.lastSeen).toLocaleDateString()}</span>
