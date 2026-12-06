@@ -27,7 +27,7 @@ export function HostPanel() {
   useEffect(() => {
     if (!pairing) return;
     let cancelled = false;
-    QRCode.toDataURL(pairing.url, {
+    QRCode.toDataURL(pairing.joinUrl, {
       width: 560,
       margin: 1,
       errorCorrectionLevel: 'M',
@@ -141,8 +141,8 @@ export function HostPanel() {
           <div className="mt-5 space-y-2">
             <div className="flex items-center gap-2 rounded-xl border border-line bg-white/[0.03] px-3 py-2">
               <Link2 className="h-3.5 w-3.5 shrink-0 text-electric-400" />
-              <span className="min-w-0 flex-1 truncate text-[0.7rem] text-muted">{pairing.url}</span>
-              <CopyButton value={pairing.url} label="Link" />
+              <span className="min-w-0 flex-1 truncate text-[0.7rem] text-muted">{pairing.joinUrl}</span>
+              <CopyButton value={pairing.joinUrl} label="Link" />
             </div>
             <div className="flex items-center gap-2 rounded-xl border border-line bg-white/[0.03] px-3 py-2">
               <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-mint" />
