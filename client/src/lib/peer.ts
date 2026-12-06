@@ -710,7 +710,7 @@ export class PeerLink {
       const report = await pc.getStats();
       let inboundVideo: RTCInboundRtpStreamStats | null = null;
       let pair: RTCIceCandidatePairStats | null = null;
-      const candidates = new Map<string, RTCIceCandidateStats>();
+      const candidates = new Map<string, { id: string; candidateType?: string }>();
       report.forEach((entry) => {
         if (entry.type === 'inbound-rtp' && (entry as RTCInboundRtpStreamStats).kind === 'video') {
           const video = entry as RTCInboundRtpStreamStats;
@@ -724,7 +724,7 @@ export class PeerLink {
           }
         }
         if (entry.type === 'local-candidate' || entry.type === 'remote-candidate') {
-          candidates.set(entry.id, entry as RTCIceCandidateStats);
+          candidates.set(entry.id, entry as unknown as { id: string; candidateType?: string });
         }
       });
 
@@ -737,18 +737,22 @@ export class PeerLink {
       this.lastBytes = bytes;
       this.lastBytesAt = now;
 
-      const local = pair ? candidates.get(pair.localCandidateId) : undefined;
-      const remote = pair ? candidates.get(pair.remoteCandidateId) : undefined;
+      const selectedPair = pair as RTCIceCandidatePairStats | null;
+      const local = selectedPair ? candidates.get(selectedPair.localCandidateId) : undefined;
+      const remote = selectedPair ? candidates.get(selectedPair.remoteCandidateId) : undefined;
       const transport =
         local?.candidateType === 'relay' || remote?.candidateType === 'relay'
           ? 'relay'
-          : pair
+          : selectedPair
             ? 'direct'
             : 'unknown';
 
       const video = inboundVideo as RTCInboundRtpStreamStats | null;
       this.stats = {
-        rttMs: pair && typeof pair.currentRoundTripTime === 'number' ? Math.round(pair.currentRoundTripTime * 1000) : null,
+        rttMs:
+          selectedPair && typeof selectedPair.currentRoundTripTime === 'number'
+            ? Math.round(selectedPair.currentRoundTripTime * 1000)
+            : null,
         bitrateBps: bitrate,
         fps: video?.framesPerSecond ?? null,
         packetsLost: video?.packetsLost ?? 0,

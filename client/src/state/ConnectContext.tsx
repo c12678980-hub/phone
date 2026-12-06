@@ -23,6 +23,7 @@ import {
   trustDevice,
 } from '../lib/storage';
 import { playChime, playRing, vibrate } from '../lib/sound';
+import { QUALITY_PRESETS } from '../lib/types';
 import type {
   ApprovedSession,
   DeviceInfo,
@@ -352,7 +353,7 @@ export function ConnectProvider({ children }: { children: ReactNode }) {
       case 'quality:set':
         setQualityState(command.quality);
         qualityRef.current = command.quality;
-        void peerRef.current?.applyScreenPreset(command.quality);
+        void peerRef.current?.applyScreenPreset(QUALITY_PRESETS[command.quality]);
         break;
       case 'screen:start':
       case 'camera:start':
@@ -689,7 +690,7 @@ export function ConnectProvider({ children }: { children: ReactNode }) {
       return;
     }
     try {
-      await peer.startScreen(qualityRef.current);
+      await peer.startScreen(QUALITY_PRESETS[qualityRef.current]);
       log('success', 'Screen sharing started');
     } catch (err) {
       showNotice(errorMessage(err, 'Screen sharing was cancelled or blocked.'), 'error');
@@ -762,7 +763,7 @@ export function ConnectProvider({ children }: { children: ReactNode }) {
     setQualityState(next);
     qualityRef.current = next;
     if (roleRef.current === 'host') {
-      void peerRef.current?.applyScreenPreset(next);
+      void peerRef.current?.applyScreenPreset(QUALITY_PRESETS[next]);
     } else if (peerRef.current && permissionsRef.current.includes('remoteControl')) {
       peerRef.current.sendCommand({ type: 'quality:set', quality: next });
     }
@@ -906,7 +907,7 @@ export function ConnectProvider({ children }: { children: ReactNode }) {
   async function refreshCloudHistory() {
     if (!cloudRef.current) return;
     const rows = await cloudLoadHistory();
-    if (rows.length) setHistory(mergeHistory(rows));
+    if (rows && rows.length) setHistory(mergeHistory(rows));
   }
 
   function dismissNotice() {
