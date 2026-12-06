@@ -21,9 +21,17 @@ import { PERMISSION_LIST, type PermissionKey } from '../lib/types';
 import { setPreferredPermissions } from '../lib/identity';
 import { Badge, GlassCard, SectionLabel, Toggle, cx } from './ui';
 
+/** The QR link carries the single-use token as ?token=…; older links used ?pair=… */
+function readUrlToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  const params = new URLSearchParams(window.location.search);
+  const token = params.get('token') ?? params.get('pair');
+  return token && /^[A-Za-z0-9_-]{20,}$/.test(token) ? token : null;
+}
+
 export function JoinPanel({ onBack }: { onBack: () => void }) {
   const { join, pendingInfo, error, phase, deviceInfo } = useConnect();
-  const [tab, setTab] = useState<'scan' | 'code'>('scan');
+  const [tab, setTab] = useState<'scan' | 'code'>(() => (readUrlToken() ? 'code' : 'scan'));
   const [code, setCode] = useState('');
   const [scanning, setScanning] = useState(false);
   const [scanError, setScanError] = useState<string | null>(null);
@@ -35,6 +43,8 @@ export function JoinPanel({ onBack }: { onBack: () => void }) {
   const streamRef = useRef<MediaStream | null>(null);
   const rafRef = useRef<number | null>(null);
   const joinedRef = useRef(false);
+  const autoJoinRef = useRef(false);
+  const urlTokenRef = useRef<string | null>(readUrlToken());
 
   const stopScan = useCallback(() => {
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
@@ -58,6 +68,13 @@ export function JoinPanel({ onBack }: { onBack: () => void }) {
     },
     [join, permissions, stopScan],
   );
+
+  useEffect(() => {
+    const token = urlTokenRef.current;
+    if (!token || autoJoinRef.current) return;
+    autoJoinRef.current = true;
+    void submitToken(token);
+  }, [submitToken]);
 
   const scanFrame = useCallback(() => {
     const video = videoRef.current;
@@ -84,7 +101,7 @@ export function JoinPanel({ onBack }: { onBack: () => void }) {
       let token: string | null = null;
       try {
         const url = new URL(result.data);
-        token = url.searchParams.get('pair');
+        token = url.searchParams.get('token') ?? url.searchParams.get('pair');
       } catch {
         if (/^[A-Za-z0-9_-]{20,}$/.test(result.data)) token = result.data;
       }

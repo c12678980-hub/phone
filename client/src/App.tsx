@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, RotateCcw, ShieldCheck, Sparkles, Timer } from 'lucide-react';
 import { useTheme } from './hooks/useTheme';
@@ -14,6 +14,18 @@ import { NoticeToast } from './components/NoticeToast';
 import { GlassCard } from './components/ui';
 
 type Screen = 'home' | 'host' | 'join';
+
+/** Deep links: /join?token=… (QR scanned by the phone camera) and /host or ?mode=host. */
+function screenFromLocation(): Screen {
+  if (typeof window === 'undefined') return 'home';
+  const { pathname, search } = window.location;
+  const mode = new URLSearchParams(search).get('mode');
+  if (pathname.startsWith('/join') || mode === 'join') return 'join';
+  if (pathname.startsWith('/host') || mode === 'host') return 'host';
+  return 'home';
+}
+
+let deepLinkHostStarted = false;
 
 interface InstallPrompt extends Event {
   prompt: () => Promise<void>;
@@ -96,7 +108,7 @@ function EndedView() {
 export default function App() {
   const { theme, toggle } = useTheme();
   const { phase, error, startHosting, reset } = useConnect();
-  const [screen, setScreen] = useState<Screen>('home');
+  const [screen, setScreen] = useState<Screen>(screenFromLocation);
   const [installEvent, setInstallEvent] = useState<InstallPrompt | null>(null);
 
   useEffect(() => {
@@ -108,10 +120,29 @@ export default function App() {
     return () => window.removeEventListener('beforeinstallprompt', handler);
   }, []);
 
+  const lastPhase = useRef(phase);
   useEffect(() => {
+    if (lastPhase.current === phase) return;
+    lastPhase.current = phase;
     if (phase === 'idle' || phase === 'ended') setScreen('home');
     if (phase === 'waiting' || phase === 'creating') setScreen('host');
+    if (phase === 'incoming' || phase === 'connected') {
+      // A pairing token is single use: keep it out of the address bar once it is spent.
+      if (window.location.pathname !== '/' || window.location.search) {
+        window.history.replaceState(null, '', '/');
+      }
+    }
   }, [phase]);
+
+  useEffect(() => {
+    if (deepLinkHostStarted) return;
+    if (!window.location.pathname.startsWith('/host') && new URLSearchParams(window.location.search).get('mode') !== 'host') {
+      return;
+    }
+    deepLinkHostStarted = true;
+    setScreen('host');
+    void startHosting();
+  }, [startHosting]);
 
   const install = async () => {
     if (!installEvent) return;
