@@ -938,7 +938,12 @@ export function ConnectProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const socket = io({
-      transports: ['websocket', 'polling'],
+      // Polling first: some HTTPS edges terminate the WebSocket upgrade with a 400,
+      // so signaling must be able to connect over long-polling and upgrade when the
+      // transport is available. Messages are tiny, so polling latency is negligible.
+      transports: ['polling', 'websocket'],
+      upgrade: true,
+      rememberUpgrade: false,
       reconnectionDelay: 700,
       reconnectionDelayMax: 5000,
     });
