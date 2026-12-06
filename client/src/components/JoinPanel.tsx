@@ -61,7 +61,7 @@ export function JoinPanel({ onBack }: { onBack: () => void }) {
       joinedRef.current = true;
       stopScan();
       setPreferredPermissions(permissions);
-      await join({ token });
+      await join({ token, permissions });
       window.setTimeout(() => {
         joinedRef.current = false;
       }, 3000);
@@ -153,7 +153,7 @@ export function JoinPanel({ onBack }: { onBack: () => void }) {
     if (!canSubmit) return;
     setSubmitting(true);
     setPreferredPermissions(permissions);
-    await join({ code: codeDigits });
+    await join({ code: codeDigits, permissions });
     setSubmitting(false);
   };
 

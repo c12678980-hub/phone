@@ -581,7 +581,7 @@ export function ConnectProvider({ children }: { children: ReactNode }) {
     roleRef.current = null;
   }
 
-  async function join(payload: { token?: string; code?: string }) {
+  async function join(payload: { token?: string; code?: string; permissions?: PermissionKey[] }) {
     const socket = socketRef.current;
     if (!socket) return;
     if (!socket.connected && !(await waitForSignaling())) {
@@ -598,6 +598,7 @@ export function ConnectProvider({ children }: { children: ReactNode }) {
       {
         token: payload.token,
         code: payload.code,
+        permissions: payload.permissions ?? permissionsRef.current,
         deviceName: nicknameRef.current || info.name,
         deviceInfo: info,
         deviceId: info.id,
