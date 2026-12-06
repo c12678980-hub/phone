@@ -489,22 +489,26 @@ export function ConnectProvider({ children }: { children: ReactNode }) {
   }
 
   /** A deep link or QR scan can arrive before the signaling socket finishes connecting. */
+  /**
+   * A deep link or QR scan can arrive before the signaling socket even exists.
+   * Poll until it is connected (or the deadline passes) instead of dropping the request.
+   */
   function waitForSignaling(timeoutMs = 8000): Promise<boolean> {
-    const socket = socketRef.current;
-    if (socket?.connected) return Promise.resolve(true);
-    if (!socket) return Promise.resolve(false);
+    const deadline = Date.now() + timeoutMs;
     return new Promise((resolve) => {
-      let timer: number;
-      const onConnect = () => {
-        window.clearTimeout(timer);
-        socket.off('connect', onConnect);
-        resolve(true);
+      const tick = () => {
+        const socket = socketRef.current;
+        if (socket?.connected) {
+          resolve(true);
+          return;
+        }
+        if (Date.now() >= deadline) {
+          resolve(false);
+          return;
+        }
+        window.setTimeout(tick, 150);
       };
-      timer = window.setTimeout(() => {
-        socket.off('connect', onConnect);
-        resolve(false);
-      }, timeoutMs);
-      socket.on('connect', onConnect);
+      tick();
     });
   }
 
