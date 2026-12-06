@@ -519,12 +519,14 @@ export function ConnectProvider({ children }: { children: ReactNode }) {
   }
 
   async function startHosting() {
-    const socket = socketRef.current;
-    if (!socket) return;
-    if (!socket.connected && !(await waitForSignaling()) ) {
+    if (!(await waitForSignaling())) {
       showNotice('Signaling server is still connecting — try again in a moment.', 'warn');
+      setPhase('error');
+      setError('Could not reach the signaling server. Check your connection and try again.');
       return;
     }
+    const socket = socketRef.current;
+    if (!socket) return;
     setPhase('creating');
     setError(null);
     setEndReason('');
@@ -586,12 +588,16 @@ export function ConnectProvider({ children }: { children: ReactNode }) {
   }
 
   async function join(payload: { token?: string; code?: string; permissions?: PermissionKey[] }) {
-    const socket = socketRef.current;
-    if (!socket) return;
-    if (!socket.connected && !(await waitForSignaling())) {
+    // A deep link can mount the join panel before the provider effect has created
+    // the socket, so wait for the socket itself rather than only for `connected`.
+    if (!(await waitForSignaling())) {
       showNotice('Signaling server is still connecting — try again in a moment.', 'warn');
+      setPhase('error');
+      setError('Could not reach the signaling server. Check your connection and try again.');
       return;
     }
+    const socket = socketRef.current;
+    if (!socket) return;
     setPhase('joining');
     setError(null);
     setEndReason('');
