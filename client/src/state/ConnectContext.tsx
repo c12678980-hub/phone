@@ -8,7 +8,7 @@ import {
 } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import { PeerLink, type FileOffer, type PeerStatus } from '../lib/peer';
-import { getAppConfig, saveCloudHistory, loadCloudHistory } from '../lib/cloud';
+import { getAppConfig, cloudSaveHistory, cloudLoadHistory } from '../lib/cloud';
 import { collectDeviceInfo, readBattery, formatBytes, formatDuration, uid } from '../lib/device';
 import {
   addHistory,
@@ -478,7 +478,7 @@ export function ConnectProvider({ children }: { children: ReactNode }) {
       };
       setHistory(addHistory(entry));
       if (cloudRef.current) {
-        void saveCloudHistory(entry).then((saved) => {
+        void cloudSaveHistory(entry).then((saved) => {
           if (!saved) return;
           setHistory((prev) => prev.map((row) => (row.id === entry.id ? { ...row, cloud: true } : row)));
         });
@@ -905,7 +905,7 @@ export function ConnectProvider({ children }: { children: ReactNode }) {
 
   async function refreshCloudHistory() {
     if (!cloudRef.current) return;
-    const rows = await loadCloudHistory();
+    const rows = await cloudLoadHistory();
     if (rows.length) setHistory(mergeHistory(rows));
   }
 
