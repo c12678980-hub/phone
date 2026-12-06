@@ -116,12 +116,13 @@ export class PairingStore {
     return this.#byId.size;
   }
 
-  attachGuest(session, { socketId, name, info, deviceId }) {
+  attachGuest(session, { socketId, name, info, deviceId, permissions }) {
     session.guest = {
       socketId,
       name: name || 'Unnamed device',
       info: info || {},
       deviceId: deviceId || '',
+      permissions: Array.isArray(permissions) ? permissions : [],
       resumeKey: '',
       joinedAt: Date.now(),
     };
@@ -190,7 +191,7 @@ export function requestView(session) {
       deviceId: session.guest?.deviceId || '',
       joinedAt: session.guest?.joinedAt || Date.now(),
     },
-    requestedPermissions: PERMISSION_KEYS,
+    requestedPermissions: session.guest?.permissions?.length ? session.guest.permissions : PERMISSION_KEYS,
     expiresAt: session.expiresAt,
   };
 }

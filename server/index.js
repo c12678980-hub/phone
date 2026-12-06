@@ -307,6 +307,9 @@ io.on('connection', (socket) => {
       name: cleanText(body.deviceName, 48) || 'Unnamed device',
       info: cleanDeviceInfo(body.deviceInfo),
       deviceId: cleanText(body.deviceId, 64),
+      permissions: Array.isArray(body.permissions)
+        ? PERMISSION_KEYS.filter((key) => body.permissions.includes(key))
+        : [],
     });
     socket.join(`host:${session.id}`);
     reply({
