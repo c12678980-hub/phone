@@ -67,10 +67,13 @@ export function Badge({
   );
 }
 
-export function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) {
+export function Stat({ label, value, hint, icon }: { label: string; value: ReactNode; hint?: string; icon?: ReactNode }) {
   return (
     <div className="rounded-xl border border-line bg-white/[0.03] px-3 py-2.5">
-      <div className="text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-muted">{label}</div>
+      <div className="flex items-center gap-1 text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-muted">
+        {icon}
+        {label}
+      </div>
       <div className="mt-1 truncate text-sm font-semibold text-strong">{value}</div>
       {hint && <div className="mt-0.5 truncate text-[0.65rem] text-muted">{hint}</div>}
     </div>
