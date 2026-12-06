@@ -18,6 +18,7 @@ import {
 import { buildIceServers, hasTurn } from './ice.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const GRACE_MS = 45_000;
 const DIST_DIR = path.resolve(__dirname, '..', 'dist');
 const PORT = Number(process.env.PORT) || 3000;
 
