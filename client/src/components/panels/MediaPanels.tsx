@@ -13,9 +13,9 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { useConnect } from '../state/ConnectContext';
-import { QUALITY_PRESETS, type Quality } from '../lib/types';
-import { Badge, EmptyState, GlassCard, SectionLabel, Stat, cx } from './ui';
+import { useConnect } from '../../state/ConnectContext';
+import { QUALITY_PRESETS, type Quality } from '../../lib/types';
+import { Badge, EmptyState, GlassCard, SectionLabel, Stat, cx } from '../ui';
 
 function useStream(stream: MediaStream | null) {
   const ref = useRef<HTMLVideoElement | null>(null);

@@ -21,9 +21,9 @@ import {
   Trash2,
   Wifi,
 } from 'lucide-react';
-import { useConnect } from '../state/ConnectContext';
-import { PERMISSION_LIST, type PermissionKey } from '../lib/types';
-import { Badge, EmptyState, GlassCard, SectionLabel, Stat, Toggle, cx } from './ui';
+import { useConnect } from '../../state/ConnectContext';
+import { PERMISSION_LIST, type PermissionKey } from '../../lib/types';
+import { Badge, EmptyState, GlassCard, SectionLabel, Stat, cx } from '../ui';
 
 function formatDuration(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000));

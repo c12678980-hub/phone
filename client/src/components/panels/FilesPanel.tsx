@@ -12,9 +12,9 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { useConnect } from '../state/ConnectContext';
-import type { TransferItem } from '../lib/types';
-import { Badge, EmptyState, GlassCard, Progress, SectionLabel, cx } from './ui';
+import { useConnect } from '../../state/ConnectContext';
+import type { TransferItem } from '../../lib/types';
+import { Badge, EmptyState, GlassCard, Progress, SectionLabel, cx } from '../ui';
 
 function formatBytes(bytes: number): string {
   if (!bytes) return '0 B';
