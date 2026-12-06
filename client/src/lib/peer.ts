@@ -76,6 +76,7 @@ export class PeerLink {
   private streamKinds = new Map<string, 'screen' | 'camera' | 'mic'>();
   private incoming = new Map<string, IncomingTransfer>();
   private outgoing = new Map<string, OutgoingTransfer>();
+  private pendingIncoming = new Map<string, FileMeta>();
   private stats: PeerStats = {
     rttMs: null,
     bitrateBps: null,
@@ -647,8 +648,6 @@ export class PeerLink {
     this.sendControl({ t: 'file-cancel', id });
   }
 
-  private pendingIncoming = new Map<string, FileMeta>();
-
   private waitForBuffer(): Promise<void> {
     const channel = this.dc;
     if (!channel || channel.readyState !== 'open') return Promise.resolve();
@@ -719,7 +718,8 @@ export class PeerLink {
         }
         if (entry.type === 'candidate-pair') {
           const candidatePair = entry as RTCIceCandidatePairStats;
-          if (candidatePair.state === 'succeeded' && (candidatePair.nominated || candidatePair.selected)) {
+          const nominated = (candidatePair as RTCIceCandidatePairStats & { selected?: boolean });
+          if (candidatePair.state === 'succeeded' && (nominated.nominated || nominated.selected)) {
             pair = candidatePair;
           }
         }

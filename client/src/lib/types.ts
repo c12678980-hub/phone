@@ -13,37 +13,37 @@ export const PERMISSION_LIST: PermissionMeta[] = [
   {
     key: 'screen',
     label: 'Screen sharing',
-    description: 'Stream this device screen. A browser picker still asks what to share.',
+    description: 'Stream this device screen. The browser picker still asks what to share, and sharing stops from the system bar.',
     risk: 'high',
   },
   {
     key: 'camera',
     label: 'Camera',
-    description: 'Open the camera for a live video feed. Front / rear switch allowed.',
+    description: 'Open the camera for a live feed. Front / rear switching allowed, camera-off always available.',
     risk: 'high',
   },
   {
     key: 'microphone',
     label: 'Microphone',
-    description: 'Live audio between both devices. Can be muted at any time.',
+    description: 'Live audio from this device. Muting is instant and visible on both sides.',
     risk: 'high',
   },
   {
     key: 'files',
     label: 'File transfer',
-    description: 'Send and receive files. Each transfer is accepted separately.',
+    description: 'Send and receive files. Every single transfer still needs an explicit accept.',
     risk: 'medium',
   },
   {
     key: 'deviceInfo',
     label: 'Device information',
-    description: 'Share name, browser, OS, screen size, network and battery.',
+    description: 'Share name, browser, OS, screen size, network type and battery level where supported.',
     risk: 'low',
   },
   {
     key: 'remoteControl',
     label: 'Remote actions',
-    description: 'Trigger approved actions such as alerts and media start/stop.',
+    description: 'Trigger browser-supported actions: alert, ring, camera switch, media stop. No full-device control.',
     risk: 'medium',
   },
 ];
@@ -68,13 +68,14 @@ export interface QualityPreset {
   height: number;
   frameRate: number;
   maxBitrate: number;
+  contentHint: 'detail' | 'motion' | 'text';
 }
 
 export const QUALITY_PRESETS: Record<Quality, QualityPreset> = {
-  low: { label: 'Data saver', detail: '360p · 15 fps', width: 640, height: 360, frameRate: 15, maxBitrate: 400_000 },
-  medium: { label: 'Balanced', detail: '720p · 24 fps', width: 1280, height: 720, frameRate: 24, maxBitrate: 1_500_000 },
-  high: { label: 'HD', detail: '1080p · 30 fps', width: 1920, height: 1080, frameRate: 30, maxBitrate: 3_000_000 },
-  ultra: { label: 'Ultra', detail: '1440p · 30 fps', width: 2560, height: 1440, frameRate: 30, maxBitrate: 6_000_000 },
+  low: { label: 'Data saver', detail: '360p · 15 fps', width: 640, height: 360, frameRate: 15, maxBitrate: 400_000, contentHint: 'motion' },
+  medium: { label: 'Balanced', detail: '720p · 24 fps', width: 1280, height: 720, frameRate: 24, maxBitrate: 1_500_000, contentHint: 'detail' },
+  high: { label: 'HD', detail: '1080p · 30 fps', width: 1920, height: 1080, frameRate: 30, maxBitrate: 3_000_000, contentHint: 'detail' },
+  ultra: { label: 'Ultra', detail: '1440p · 30 fps', width: 2560, height: 1440, frameRate: 30, maxBitrate: 6_000_000, contentHint: 'text' },
 };
 
 export interface NetworkInfo {
@@ -109,6 +110,7 @@ export interface PairingInfo {
   code: string;
   joinUrl: string;
   expiresAt: number;
+  hostName: string;
 }
 
 export interface IncomingRequest {
@@ -134,28 +136,32 @@ export interface ApprovedSession {
   iceServers: RTCIceServer[];
 }
 
-export type StreamKind = 'screen' | 'camera' | 'host-mic' | 'controller-mic';
+export interface MediaState {
+  screen: boolean;
+  camera: boolean;
+  microphone: boolean;
+  muted: boolean;
+  facing: 'user' | 'environment';
+  screenWidth: number | null;
+  screenHeight: number | null;
+}
+
+export interface PeerStats {
+  rttMs: number | null;
+  bitrateBps: number | null;
+  fps: number | null;
+  packetsLost: number;
+  jitterMs: number | null;
+  width: number | null;
+  height: number | null;
+  transport: 'relay' | 'direct' | 'unknown';
+  available: boolean;
+}
 
 export type QualityGrade = 'excellent' | 'good' | 'fair' | 'poor' | 'unknown';
 
-export interface LiveStats {
-  rttMs: number | null;
-  jitterMs: number | null;
-  packetLossPct: number | null;
-  bitrateKbps: number | null;
-  fps: number | null;
-  resolution: string | null;
-  localCandidate: string | null;
-  remoteCandidate: string | null;
-  transport: string;
-  quality: QualityGrade;
-  signalingMs: number | null;
-  updatedAt: number;
-}
-
 export type TransferStatus =
   | 'awaiting'
-  | 'accepted'
   | 'sending'
   | 'receiving'
   | 'complete'
@@ -205,36 +211,16 @@ export type RemoteCommand =
   | { type: 'camera:start'; facing?: 'user' | 'environment' }
   | { type: 'camera:stop' }
   | { type: 'camera:switch' }
-  | { type: 'mic:on' }
   | { type: 'mic:off' }
+  | { type: 'mic:on' }
+  | { type: 'ring' }
   | { type: 'quality:set'; quality: Quality }
   | { type: 'notify'; message: string };
 
 export interface CommandResult {
-  type: 'ack' | 'error';
   for: string;
+  ok: boolean;
   message?: string;
-}
-
-export interface SignalMessage {
-  kind:
-    | 'offer'
-    | 'answer'
-    | 'candidate'
-    | 'stream-info'
-    | 'media-state'
-    | 'renegotiate'
-    | 'command'
-    | 'command-result'
-    | 'quality';
-  sdp?: RTCSessionDescriptionInit;
-  candidate?: RTCIceCandidateInit;
-  streamId?: string;
-  label?: StreamKind;
-  active?: boolean;
-  command?: RemoteCommand;
-  result?: CommandResult;
-  quality?: Quality;
 }
 
 export type LogLevel = 'info' | 'success' | 'warn' | 'error';
@@ -244,4 +230,12 @@ export interface LogEntry {
   at: number;
   level: LogLevel;
   text: string;
+}
+
+export type NoticeLevel = 'info' | 'success' | 'warn' | 'error';
+
+export interface Notice {
+  message: string;
+  level: NoticeLevel;
+  at: number;
 }
