@@ -119,7 +119,7 @@ export interface ConnectApi {
   startHosting: () => Promise<void>;
   regenerate: () => void;
   cancelHosting: () => void;
-  join: (payload: { token?: string; code?: string }) => Promise<void>;
+  join: (payload: { token?: string; code?: string; permissions?: PermissionKey[] }) => Promise<void>;
   approve: (requestId: string, permissions: PermissionKey[], remember: boolean) => void;
   reject: (requestId: string) => void;
   disconnect: (reason?: string) => void;
